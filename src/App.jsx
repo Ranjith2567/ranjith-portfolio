@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const API_BASE_URL =
+  window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:5000'
+    : 'https://ranjith-portfolio-gjx8.onrender.com';
+
 function App() {
   const [loading, setLoading] = useState(true);
 
@@ -52,7 +57,7 @@ function App() {
     setFormStatus({ loading: true, success: null, error: null });
 
     try {
-      const response = await fetch('https://ranjith-portfolio-gjx8.onrender.com/api/contact', {
+      const response = await fetch(`${API_BASE_URL}/api/contact`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
@@ -67,7 +72,7 @@ function App() {
         setFormStatus({ loading: false, success: null, error: data.error || 'Server rejected gateway packet.' });
       }
     } catch (err) {
-      setFormStatus({ loading: false, success: null, error: "Server is waking up. Please try again." });
+      setFormStatus({ loading: false, success: null, error: "Server is waking up or unreachable. Please try again." });
     }
   };
 
@@ -87,7 +92,7 @@ function App() {
     setCvFormStatus({ loading: true, success: null, error: null });
 
     try {
-      const response = await fetch('https://ranjith-portfolio-gjx8.onrender.com/api/request-cv', {
+      const response = await fetch(`${API_BASE_URL}/api/request-cv`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(cvFormData),
@@ -96,18 +101,26 @@ function App() {
       const data = await response.json();
 
       if (response.ok && data.success) {
-        setCvFormStatus({ loading: false, success: data.message, error: null });
+        setCvFormStatus({ loading: false, success: data.message || 'Resume sent to your email!', error: null });
         setTimeout(() => {
           setIsCvModalOpen(false);
           setCvFormStatus({ loading: false, success: null, error: null });
-          setCvFormData({ type: 'Recruiter', name: '', company: '', email: '' }); // reset form
+          setCvFormData({ type: 'Recruiter', name: '', company: '', email: '' });
         }, 3000);
       } else {
-        setCvFormStatus({ loading: false, success: null, error: data.error });
+        setCvFormStatus({
+          loading: false,
+          success: null,
+          error: data.error || 'Failed to deliver resume. Check backend logs.'
+        });
       }
     } catch (err) {
       console.error("Fetch Error: ", err);
-      setCvFormStatus({ loading: false, success: null, error: 'Cannot connect to backend engine.' });
+      setCvFormStatus({
+        loading: false,
+        success: null,
+        error: 'Cannot connect to backend engine. Make sure backend server is running.'
+      });
     }
   };
 
@@ -150,15 +163,15 @@ function App() {
           botResponse = "EXPERT ARCHITECTURE MATRIX:\n• Front-End Engineering: Building highly responsive and dynamic interfaces using React.js, Vite, and Tailwind CSS, with fluid animations powered by Framer Motion.\n• Back-End & API Infrastructure: Designing secure, scalable RESTful APIs using Node.js and Express, along with Python-based FastAPI for specialized tasks.\n• Databases: Managing data workflows with MongoDB multi-clustering and query optimization schemas.\n• AI & Machine Learning: Leveraging Python for data processing and training supervised learning algorithms like Decision Trees and Random Forests.";
           break;
         case 'projects':
-          botResponse = "DEPLOYED SYSTEM LAB PACKETS:\n1. File Recovery Utility: A high-performance, system-level tool engineered with Python and FastAPI to securely handle complex file restoration logic.\n2. Student Campus Manager: A full-scale enterprise MERN stack application featuring secure backend authentication and optimized state management for institutional workflows.\n3. HealthEdge AI: An intelligent medical telemetry analytics application driven by a custom-trained machine learning classifier, linked to Flask and MongoDB clusters.";
+          botResponse = "DEPLOYED SYSTEM LAB PACKETS:\n1. HealthEdge AI: An intelligent medical telemetry analytics application driven by a custom-trained machine learning classifier, linked to Flask and MongoDB clusters.\n2. Student Campus Manager: A full-scale enterprise MERN stack application featuring secure backend authentication and optimized state management for institutional workflows.\n3. WebNexa ERP: A full-stack Enterprise Resource Planning system built with React, Node.js, Express, and MongoDB featuring role-based access control, inventory, sales, purchases, and financial analytics.";
           break;
         case 'contact':
           botResponse = "Direct data wire link established! The fastest way to reach Ranjith is by executing a standard tracking packet transfer using the manual contact form below. Alternatively, you can connect with him directly on LinkedIn to discuss UI/UX pipelines, full-stack opportunities, or potential collaborations in Chennai and Coimbatore.";
           break;
-          case 'experience':
+        case 'experience':
           botResponse = "PROFESSIONAL TIMELINE:\n• AI/ML R&D Intern: Engineered data pipelines and iteratively optimized predictive classification models.\n• MERN Stack Developer Intern: Architected scalable web applications, designed MongoDB schemas, and built secure RESTful APIs.";
           break;
-          case 'resume':
+        case 'resume':
           botResponse = "CREDENTIALS & CV:\nYou can explore my complete education and professional history in the Curriculum Vitae section above. Feel free to print the document directly or use the 'Download CV (PDF)' option to receive a copy securely in your inbox!";
           break;
         default:
@@ -366,12 +379,8 @@ function App() {
               className="absolute inset-0 w-full h-full object-cover"
               loop
               autoPlay
-              muted={false} // Start with sound
+              muted={videoState.isMuted}
               playsInline
-              onCanPlay={(e) => {
-                e.target.muted = false; // Force unmute on load
-                e.target.play(); // Force play
-              }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
             <div className="absolute bottom-6 right-6 z-20 flex items-center gap-3">
@@ -448,24 +457,92 @@ function App() {
           </div>
         </motion.section>
 
-        {/* PROJECTS GRID */}
+    {/* PROJECTS GRID */}
         <motion.section id="projects" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.1 }} variants={containerVariants} className="space-y-12 scroll-mt-24">
           <div className="space-y-2">
             <span className="text-orange-500 text-xs font-bold tracking-widest uppercase">Engineering</span>
             <h3 className="text-3xl md:text-4xl font-serif tracking-tight">Featured Lab</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             {[
-              { name: "HealthEdge AI", meta: "Python • ML • Flask • MongoDB", info: "Engineered a predictive medical analytics platform, leveraging a custom-trained machine learning classifier to process and analyze complex clinical telemetry streams.", liveUrl: "https://healthedge-l5gz.onrender.com" },
-              { name: "Student Manager", meta: "MERN Stack Enterprise Framework", info: "Architected a scalable institutional management platform, integrating complex workflow automation with highly optimized data pipelines and robust state management.", liveUrl: "https://smart-campus-manager.vercel.app/" },
-              { name: "Grocery Website", meta: "React.js • Tailwind CSS", info: "Developed a visually engaging, fully responsive web interface for a premium grocery retail application, optimized for seamless cross-device functionality and intuitive user journeys.", liveUrl: "http://grocery.techscope.sbs" },
-              { name: "File Utility", meta: "FastAPI • Python Streams", info: "Engineered a high-throughput CLI utility for system-level data diagnostics, leveraging asynchronous file-system buffering to optimize I/O operations and ensure rapid data processing.", liveUrl: "#" }
+              {
+                name: "HealthEdge AI",
+                meta: "Python • Scikit-Learn • Flask • MongoDB",
+                info: "Developed an end-to-end clinical risk prediction system powered by supervised machine learning classifiers, delivering real-time patient health assessments through a RESTful Flask API and persistent MongoDB telemetry storage.",
+                demoUsername: "admin",
+                demoPass: "admin123",
+                liveUrl: "https://healthedge-l5gz.onrender.com"
+              },
+              {
+                name: "Student Manager",
+                meta: "MongoDB • Express.js • React.js • Node.js • JWT",
+                info: "Built a full-stack institutional management system featuring JWT-based role-based access control (Admin, Faculty, and Student portals) to streamline attendance tracking, academic records, and administrative workflows.",
+                adminEmail: "Admin@college.com",
+                adminPass: "Admin123456",
+                teacherEmail: "sathya@college.com",
+                teacherPass: "sathya@1234",
+                studentEmail: "john@college.com",
+                studentPass: "john@123456",
+                liveUrl: "https://smart-campus-manager.vercel.app/"
+              },
+              {
+                name: "WebNexa ERP",
+                meta: "React.js • Node.js • Express.js • MongoDB • Recharts",
+                info: "Architected a modular Enterprise Resource Planning (ERP) solution with granular role permissions, centralizing inventory control, sales and purchase orders, and interactive financial analytics for business operations.",
+                demoEmail: "admin@webnexa.com",
+                demoPass: "Admin@123456",
+                liveUrl: "https://web-nexa-erp-management.vercel.app/"
+              }
             ].map((proj, i) => (
               <motion.div key={i} variants={itemVariants} className={`p-8 rounded-3xl flex flex-col justify-between group transition-all duration-300 border ${isDarkMode ? 'bg-white/5 border-white/5 hover:bg-white/10' : 'bg-white border-slate-200 shadow-sm hover:shadow-md'}`}>
                 <div className="space-y-4">
                   <span className="text-[10px] font-bold text-orange-500 uppercase tracking-widest block">{proj.meta}</span>
                   <h4 className="text-2xl font-serif font-bold group-hover:text-orange-500 transition-colors duration-300">{proj.name}</h4>
                   <p className={`text-sm leading-relaxed ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>{proj.info}</p>
+
+                  {(proj.demoEmail || proj.demoUsername || proj.adminEmail) && (
+                    <div className={`p-4 rounded-2xl border text-xs font-mono space-y-2 ${isDarkMode ? 'bg-[#0a0604]/80 border-orange-500/20 text-slate-200' : 'bg-slate-50 border-orange-500/20 text-slate-800'}`}>
+                      <div className="text-[10px] font-sans font-bold uppercase tracking-widest text-orange-500">DEMO ACCESS</div>
+
+                      {proj.demoUsername && proj.demoPass && (
+                        <div className="space-y-1">
+                          <div><span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>Username:</span> {proj.demoUsername}</div>
+                          <div><span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>Pass:</span> {proj.demoPass}</div>
+                        </div>
+                      )}
+
+                      {proj.demoEmail && proj.demoPass && (
+                        <div className="space-y-1">
+                          <div><span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>Email:</span> {proj.demoEmail}</div>
+                          <div><span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>Pass:</span> {proj.demoPass}</div>
+                        </div>
+                      )}
+
+                      {proj.adminEmail && proj.adminPass && (
+                        <div className="space-y-0.5">
+                          <div className="text-[10px] font-sans font-bold uppercase text-orange-400">Admin</div>
+                          <div><span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>Email:</span> {proj.adminEmail}</div>
+                          <div><span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>Pass:</span> {proj.adminPass}</div>
+                        </div>
+                      )}
+
+                      {proj.teacherEmail && proj.teacherPass && (
+                        <div className="space-y-0.5 pt-1.5 border-t border-white/10">
+                          <div className="text-[10px] font-sans font-bold uppercase text-orange-400">Teacher</div>
+                          <div><span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>Email:</span> {proj.teacherEmail}</div>
+                          <div><span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>Pass:</span> {proj.teacherPass}</div>
+                        </div>
+                      )}
+
+                      {proj.studentEmail && proj.studentPass && (
+                        <div className="space-y-0.5 pt-1.5 border-t border-white/10">
+                          <div className="text-[10px] font-sans font-bold uppercase text-orange-400">Student</div>
+                          <div><span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>Email:</span> {proj.studentEmail}</div>
+                          <div><span className={isDarkMode ? 'text-slate-400' : 'text-slate-500'}>Pass:</span> {proj.studentPass}</div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div className="flex justify-start pt-8">
                   <a href={proj.liveUrl} target={proj.liveUrl !== "#" ? "_blank" : "_self"} rel="noopener noreferrer" className={`text-xs font-bold uppercase tracking-widest flex items-center gap-2 transition-colors ${isDarkMode ? 'text-white group-hover:text-orange-400' : 'text-slate-900 group-hover:text-orange-500'}`}>
@@ -569,7 +646,7 @@ function App() {
                 </div>
 
                 <div className={`p-4 border-t grid grid-cols-2 gap-2 ${isDarkMode ? 'border-white/10 bg-white/5' : 'bg-slate-50 border-slate-200'}`}>
-                 {['about', 'experience', 'stack', 'projects', 'resume', 'contact'].map((key, i) => (
+                  {['about', 'experience', 'stack', 'projects', 'resume', 'contact'].map((key) => (
                     <button
                       key={key}
                       onClick={() => processChatQuery(key.toUpperCase(), key)}
@@ -628,7 +705,7 @@ function App() {
 
                   <input name="name" type="text" value={cvFormData.name} onChange={handleCvInputChange} required placeholder="Your Name (e.g. Liam Neumann)" className={`w-full rounded-2xl px-5 py-3.5 text-sm focus:outline-none transition border ${isDarkMode ? 'bg-white/5 border-white/10 focus:border-orange-500 text-white placeholder-slate-600' : 'bg-white border-slate-200 focus:border-orange-500 text-slate-900'}`} />
 
-                  {/* --- NEW ADDED ANIMATION LAYER FOR COMPANY BOX --- */}
+                  {/* COMPANY BOX */}
                   <AnimatePresence>
                     {cvFormData.type === 'Recruiter' && (
                       <motion.div
@@ -649,6 +726,7 @@ function App() {
                   </button>
 
                   {cvFormStatus.success && <p className="text-xs text-center font-medium text-emerald-500 pt-2">{cvFormStatus.success}</p>}
+                  {cvFormStatus.error && <p className="text-xs text-center font-medium text-red-500 pt-2">{cvFormStatus.error}</p>}
                 </form>
               </div>
             </motion.div>
